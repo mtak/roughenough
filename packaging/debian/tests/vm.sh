@@ -35,6 +35,7 @@ case "$arch" in
         qemu="qemu-system-x86_64"
         machine=(-machine q35)
         cpu=max
+        network_device=virtio-net-pci
         ;;
     arm64)
         target=aarch64-unknown-linux-gnu
@@ -42,6 +43,7 @@ case "$arch" in
         qemu="qemu-system-aarch64"
         machine=(-machine virt -bios "${ROUGHENOUGH_VM_ARM64_FIRMWARE:-/usr/share/qemu-efi-aarch64/QEMU_EFI.fd}")
         cpu=cortex-a72
+        network_device=virtio-net-device
         ;;
     *) echo "Unsupported guest architecture: $arch" >&2; exit 2 ;;
 esac
@@ -71,7 +73,7 @@ fi
 "$qemu" "${machine[@]}" -cpu "$cpu" -accel "$accel" -m 3072 -smp 2 \
     -drive "if=none,id=os,format=qcow2,file=$work/disk.qcow2" -device virtio-blk-pci,drive=os \
     -drive "if=none,id=seed,format=raw,readonly=on,file=$work/seed.iso" -device virtio-blk-pci,drive=seed \
-    -netdev "user,id=net,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net \
+    -netdev "user,id=net,hostfwd=tcp:127.0.0.1:$port-:22" -device "$network_device,netdev=net" \
     -display none -serial "file:$work/serial.log" -daemonize -pidfile "$work/pid"
 
 ssh_options=(-o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=accept-new
