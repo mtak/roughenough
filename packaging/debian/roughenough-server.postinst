@@ -1,0 +1,48 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+    adduser --quiet --system --group --no-create-home --home /nonexistent _roughenough
+    state=/var/lib/roughenough
+    seed=$state/identity.seed
+
+    # A service-writable parent would allow the daemon to replace paths used by dpkg.
+    if [ -L "$state" ]; then
+        printf '%s\n' "Refusing a symbolic link at $state" >&2
+        exit 1
+    fi
+    if [ ! -e "$state" ]; then
+        mkdir -m 0700 -- "$state"
+    fi
+    if [ ! -d "$state" ] || [ "$(stat -c '%u' -- "$state")" != 0 ]; then
+        printf '%s\n' "Expected a root-owned directory at $state" >&2
+        exit 1
+    fi
+    chmod 0710 -- "$state"
+    chgrp _roughenough -- "$state"
+
+    if [ -z "${2:-}" ] && [ ! -e "$seed" ] && [ ! -L "$seed" ]; then
+        (
+            # The kernel waits for its RNG to initialize. Create and sync the private
+            # file before publishing it, using a link that cannot replace a live seed.
+            umask 077
+            temporary=$(mktemp "$state/.identity.XXXXXXXX")
+            trap 'rm -f -- "$temporary"' EXIT
+            trap 'exit 1' HUP INT TERM
+            LC_ALL=C od -An -v -tx1 -N32 /dev/random | tr -d '[:space:]' > "$temporary"
+            if [ "$(wc -c < "$temporary")" -ne 64 ]; then
+                printf '%s\n' 'Failed to generate a complete Roughenough identity seed' >&2
+                exit 1
+            fi
+            printf '\n' >> "$temporary"
+            chown _roughenough:_roughenough -- "$temporary"
+            chmod 0400 -- "$temporary"
+            sync -- "$temporary"
+            ln -T -- "$temporary" "$seed"
+            rm -f -- "$temporary"
+            sync -- "$state"
+        )
+    fi
+fi
+
+#DEBHELPER#

@@ -1,0 +1,29 @@
+Source: roughenough
+Section: net
+Priority: optional
+Maintainer: Roughenough maintainers <stuart@int08h.com>
+Build-Depends: binutils, debhelper-compat (= 13), make
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/int08h/roughenough
+
+Package: roughenough-server
+Architecture: amd64 arm64
+Depends: adduser, ${misc:Depends}, ${shlibs:Depends}
+Suggests: roughenough-keys
+Description: authenticated Roughtime server
+ Serves signed timestamps over UDP using the Roughtime protocol.
+ Includes a systemd service and local server identity provisioning.
+
+Package: roughenough-client
+Architecture: amd64 arm64
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: authenticated Roughtime client
+ Queries Roughtime servers and verifies responses against their public keys.
+
+Package: roughenough-keys
+Architecture: amd64 arm64
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: tools for managing Roughenough server identities
+ Generates, protects, and recovers server seeds using supported cloud
+ key management and secret storage services.

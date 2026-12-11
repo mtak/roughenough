@@ -8,6 +8,7 @@
 #   unpinned script into sh and no target here builds in a container
 # * the host job runs in the "release" environment, which requires approval
 # * each pinned action carries a comment naming its release
+# * the Debian job receives no inherited secrets and must succeed before host
 #
 # To take a newer dist: remove "ci" from allow-dirty, run `dist generate`,
 # reapply the edits above, and restore allow-dirty.
@@ -224,14 +225,25 @@ jobs:
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
             ${{ env.BUILD_MANIFEST_NAME }}
+
+  custom-debian:
+    needs:
+      - plan
+      - build-local-artifacts
+    uses: ./.github/workflows/debian.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    permissions:
+      "contents": "read"
   # Determines if we should publish/announce
   host:
     needs:
       - plan
       - build-local-artifacts
       - build-global-artifacts
-    # Only run if we're "publishing", and only if plan, local and global didn't fail (skipped is fine)
-    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+      - custom-debian
+    # The Debian workflow succeeds without packages for package-scoped tags.
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && needs.custom-debian.result == 'success' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: "ubuntu-22.04"

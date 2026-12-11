@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+# dh_installsystemd --no-start still handles upgrade restarts, but omits removal.
+if [ "$1" = remove ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+    deb-systemd-invoke stop roughenough-server.service >/dev/null
+fi
+
+#DEBHELPER#

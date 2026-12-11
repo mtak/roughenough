@@ -1,0 +1,11 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Roughenough
+Upstream-Contact: stuart@int08h.com
+Source: https://github.com/int08h/roughenough
+
+Files: *
+Copyright: 2025 the Roughenough Project Contributors
+License: Apache-2.0 or MIT
+ See /usr/share/common-licenses/Apache-2.0 for the Apache-2.0 license.
+ The MIT text and original copyright are reproduced below.
+ See third-party-licenses.txt.gz for notices from bundled dependencies.

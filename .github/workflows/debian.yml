@@ -1,0 +1,81 @@
+name: Debian packages
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - name: Check release scope
+        id: plan
+        env:
+          DIST_PLAN: ${{ inputs.plan }}
+        shell: bash
+        run: |
+          jq -er '
+            [.releases[] | select(.app_name | IN("roughenough-server", "roughenough-client", "roughenough-keys"))] as $apps
+            | if ($apps | length) == 1 and
+                 (.announcement_tag | startswith($apps[0].app_name + "/")) then
+                "build=false"
+              elif ($apps | map(.app_name) | unique | length) == 3 and
+                   ($apps | map(.app_version) | unique | length) == 1 then
+                "build=true"
+              else
+                error("expected a complete lockstep release or a package-scoped tag")
+              end
+          ' <<< "$DIST_PLAN" >> "$GITHUB_OUTPUT"
+
+  packages:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            tools: qemu-system-x86
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            tools: qemu-system-arm qemu-efi-aarch64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: artifacts-build-local-${{ matrix.target }}
+          path: target/debian-archives
+      - name: Install VM tools
+        env:
+          QEMU_PACKAGES: ${{ matrix.tools }}
+        run: |
+          sudo apt-get update
+          read -ra qemu_packages <<< "$QEMU_PACKAGES"
+          sudo apt-get install -y --no-install-recommends qemu-utils xorriso "${qemu_packages[@]}"
+      - name: Assemble and test packages in Debian 13
+        env:
+          DEB_ARCH: ${{ matrix.arch }}
+        run: packaging/debian/tests/vm.sh "$DEB_ARCH" target/debian-archives target/debian
+      - name: Upload validated packages and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: artifacts-debian-${{ matrix.arch }}
+          path: |
+            target/debian/*.deb
+            target/debian/*.deb.sha256
+          if-no-files-found: error

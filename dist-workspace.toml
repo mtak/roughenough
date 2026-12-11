@@ -26,6 +26,9 @@ cargo-auditable = true
 github-attestations = true
 # When to generate GitHub Attestations
 github-attestations-phase = "host"
+# Assemble packages from the native release archives before the host job.
+global-artifacts-jobs = ["./debian"]
+github-custom-job-permissions = { debian = { contents = "read" } }
 
 # Actions in the release workflow are pinned to full commit SHAs, because a tag
 # can be moved to point at different code. Each SHA is the commit of the

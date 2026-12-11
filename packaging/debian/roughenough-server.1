@@ -1,0 +1,21 @@
+.TH ROUGHENOUGH-SERVER 1
+.SH NAME
+roughenough-server \- serve authenticated Roughtime timestamps over UDP
+.SH SYNOPSIS
+.B roughenough-server
+.RI [ options ]
+.SH DESCRIPTION
+Signs timestamps obtained from the host clock using the Roughtime protocol.
+Run the packaged instance through
+.B roughenough-server.service
+and configure it in
+.IR /etc/roughenough/server.env .
+The packaged instance defaults to 127.0.0.1:5319/udp.
+.PP
+See
+.B roughenough-server \-\-help
+for the available flags and environment variables.
+.SH SEE ALSO
+.BR roughenough-client (1),
+.BR roughenough-keys (1),
+.BR systemctl (1)

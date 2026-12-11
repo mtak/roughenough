@@ -1,0 +1,19 @@
+.TH ROUGHENOUGH-CLIENT 1
+.SH NAME
+roughenough-client \- query an authenticated Roughtime server
+.SH SYNOPSIS
+.B roughenough-client
+.I host port
+.B \-k
+.I public-key
+.RI [ options ]
+.SH DESCRIPTION
+Queries a Roughtime server over UDP.
+Provide the server's trusted long-term public key in hex or base64 to
+authenticate the response.
+.PP
+See
+.B roughenough-client \-\-help
+for other options, including the use of a JSON server list.
+.SH SEE ALSO
+.BR roughenough-server (1)

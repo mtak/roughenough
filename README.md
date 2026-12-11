@@ -26,6 +26,8 @@ verifiable time synchronization.
 
 ### Installation
 
+For Debian 13 packages, see the [Debian installation guide](doc/DEBIAN.md).
+
 Build all components:
 
 ```bash

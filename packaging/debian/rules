@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --buildsystem=none
+
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start --restart-after-upgrade
+
+# Debian 13's Lintian accepts gzip, and it keeps the emulated VM tests short.
+override_dh_builddeb:
+	dh_builddeb -- -Zgzip -z6
+
+# The packages carry the exact ELF files from the attested release archives.
+override_dh_dwz override_dh_strip:

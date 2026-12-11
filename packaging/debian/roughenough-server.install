@@ -1,0 +1,2 @@
+payload/roughenough-server usr/bin
+debian/server.env etc/roughenough
