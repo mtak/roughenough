@@ -1,8 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# Install build tooling from a signed snapshot so both assemblies use the same
-# versions. Restore the normal sources for the runtime dependency checks.
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o Acquire::Retries=3 update
+apt-get -o Acquire::Retries=3 -y --no-install-recommends install ca-certificates
+
+# Use the same signed snapshot for packaging tools on both architectures.
 apt_config=$(mktemp -d)
 trap 'rm -rf -- "$apt_config"' EXIT
 cat > "$apt_config/debian.sources" <<'SOURCES'
@@ -21,8 +24,7 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 Check-Valid-Until: no
 SOURCES
 
-export DEBIAN_FRONTEND=noninteractive
 snapshot=(-o "Dir::Etc::sourceparts=$apt_config" -o Dir::Etc::sourcelist=/dev/null
-          -o Acquire::Retries=3 -o Acquire::Languages=none)
+          -o APT::Get::List-Cleanup=false -o Acquire::Retries=3 -o Acquire::Languages=none)
 apt-get "${snapshot[@]}" update
 apt-get "${snapshot[@]}" -y --no-install-recommends install binutils debhelper lintian make python3

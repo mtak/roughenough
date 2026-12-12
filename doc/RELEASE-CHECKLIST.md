@@ -85,7 +85,7 @@ Then for all of them at once:
 ### Debian Release Packages
 
 - [ ] Before tagging, build the local dist archives with the pinned dist version.
-      Run the [Debian packaging checks](DEBIAN.md#validate-in-a-debian-guest)
+      Run the [Debian packaging checks](DEBIAN.md#validate-packages-and-service-startup)
       for amd64 and arm64 when packaging, service behavior, or release tooling changes.
 - [ ] After publication, verify the `.deb.sha256` files and the GitHub
       attestation for a Debian package using the same procedure as for the archives.

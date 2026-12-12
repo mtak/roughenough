@@ -102,16 +102,20 @@ It fetches dependency license texts from the locked crate archives and their
 recorded source commits where needed. For a source tree without Git metadata,
 set `SOURCE_DATE_EPOCH` to the release commit's Unix timestamp.
 
-## Validate in a Debian guest
+## Validate packages and service startup
 
-On the build host, install QEMU for the guest architecture, `qemu-utils`,
-`xorriso`, `curl`, and the OpenSSH client. arm64 also needs
-`qemu-efi-aarch64`. Run the same package and service checks as GitHub Actions
-from the matching source checkout.
+Install `lintian` on Debian 13 and check the packages after assembly:
 
 ```sh
-packaging/debian/tests/vm.sh amd64 target/distrib target/debian
+packaging/debian/tests/validate.sh target/debian
 ```
 
-Use `arm64` to validate the arm64 archives. The harness verifies a pinned
-Debian 13 cloud image, uses a disposable disk, and exercises an actual reboot.
+The release workflow also installs the packages in a Debian 13 container
+to check dependencies. On each Ubuntu 24.04 runner it installs the same
+packages and checks explicit service startup, an authenticated client query,
+and purge. To run that check locally, use a disposable systemd host of the
+package's architecture with no existing Roughenough state:
+
+```sh
+sudo packaging/debian/tests/smoke.sh target/debian
+```

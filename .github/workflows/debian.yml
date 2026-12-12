@@ -39,7 +39,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.build == 'true'
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 50
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -47,11 +47,9 @@ jobs:
           - arch: amd64
             runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-            tools: qemu-system-x86
           - arch: arm64
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            tools: qemu-system-arm qemu-efi-aarch64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,17 +58,24 @@ jobs:
         with:
           name: artifacts-build-local-${{ matrix.target }}
           path: target/debian-archives
-      - name: Install VM tools
-        env:
-          QEMU_PACKAGES: ${{ matrix.tools }}
+      - name: Assemble and validate packages in Debian 13
         run: |
-          sudo apt-get update
-          read -ra qemu_packages <<< "$QEMU_PACKAGES"
-          sudo apt-get install -y --no-install-recommends qemu-utils xorriso "${qemu_packages[@]}"
-      - name: Assemble and test packages in Debian 13
-        env:
-          DEB_ARCH: ${{ matrix.arch }}
-        run: packaging/debian/tests/vm.sh "$DEB_ARCH" target/debian-archives target/debian
+          mkdir -p target/debian
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          docker run --rm --env SOURCE_DATE_EPOCH \
+            --mount "type=bind,source=$PWD,target=/source,readonly" \
+            --mount "type=bind,source=$PWD/target/debian,target=/packages" \
+            --workdir /source \
+            debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 \
+            bash -euc '
+              packaging/debian/tests/provision.sh
+              packaging/debian/build.sh target/debian-archives /packages
+              packaging/debian/tests/validate.sh /packages
+              apt-get -y --no-install-recommends install /packages/*.deb
+            '
+      - name: Smoke test the installed service on the runner
+        run: sudo packaging/debian/tests/smoke.sh target/debian
       - name: Upload validated packages and checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
